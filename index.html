@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Kalender</title>
+<style>html,body{margin:0;background:#0d1117;color:#e6edf3;font-family:sans-serif}p{padding:20px}</style>
+</head><body><p id="m">Laddar kalendern…</p>
+<script>
+(function () {
+  var m = document.getElementById('m');
+  var h = location.hash.replace(/^#/, '');
+  if (!h) { m.textContent = 'Fel länk.'; return; }
+  var id, k;
+  try {
+    var s = atob(h.replace(/-/g, '+').replace(/_/g, '/'));
+    var i = s.indexOf('|'); id = s.slice(0, i); k = s.slice(i + 1);
+    if (!/^[\w-]+$/.test(id) || !k) throw 0;
+  } catch (e) { m.textContent = 'Fel länk.'; return; }
+  var ck = 'cal_' + id.slice(-12);
+  function visa(html) {
+    document.open();
+    document.write(html.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">'));
+    document.close();
+  }
+  var gammal = null;
+  try { gammal = localStorage.getItem(ck); } catch (e) {}
+  if (gammal) visa(gammal);
+  fetch('https://script.google.com/macros/s/' + id + '/exec?fmt=json&k=' + encodeURIComponent(k), { credentials: 'omit', redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || !j.html) throw 0;
+      try { localStorage.setItem(ck, j.html); } catch (e) {}
+      if (!gammal) visa(j.html);
+      else if (j.html !== gammal) visa(j.html);
+    })
+    .catch(function () { if (!gammal) m.textContent = 'Kunde inte läsas just nu. Försök igen strax.'; });
+})();
+</script></body></html>
